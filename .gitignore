@@ -1,2 +1,3 @@
 .pi/
 results/*
+__pycache__/
