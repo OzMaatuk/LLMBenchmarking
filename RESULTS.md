@@ -2,6 +2,7 @@
 
 | Model | HumanEval | MBPP | Tokens/s | CPU RAM | VRAM | Time (min) |
 |-------|-----------------|------|------|---------|--------|----------|
+| qwen4-35b-a3b-iq4_xs (strata, chat) | 0.866 ± 0.027 | 0.912 ± 0.013 | 39 t/s | — | — | 272.7 |
 | Qwen3.6-35B-A3B-MTP-UD-Q4_K_XL.gguf | 0.622 ± 0.038 | 0.716 ± 0.020 | 28 t/s | 21GB | 5.2GB | 66.1 |
 | lordx64-distill-MTP-IQ4_XS | 0.622 ± 0.038 | 0.704 ± 0.020 | 26 t/s | 18GB | 5.3GB | 59.8 |
 | Qwen3.6-35B-A3B-APEX-MTP-I-Compact.gguf | 0.616 ± 0.038 | 0.674 ± 0.021 | 27 t/s | 17.2GB | 5.1GB | 60.3 |

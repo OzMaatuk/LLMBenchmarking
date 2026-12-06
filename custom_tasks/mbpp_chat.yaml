@@ -1,0 +1,23 @@
+task: mbpp_chat
+dataset_path: google-research-datasets/mbpp
+dataset_name: full
+unsafe_code: true
+test_split: test
+doc_to_text: "You are an expert Python programmer, and here is your task: {{text}} Your code should pass these tests:\n\n{{test_list[0]}}\n{{test_list[1]}}\n{{test_list[2]}}\nWrite the complete Python function that passes all the tests above. Output only the code — no explanations, no markdown fences."
+doc_to_target: "{% if is_fewshot is defined %}{{code}}\n[DONE]{% else %}{{test_list[0]}}\n{{test_list[1]}}\n{{test_list[2]}}{% endif %}"
+target_delimiter: ""
+metric_list:
+  - metric: !function mbpp_utils_shim.pass_at_1
+    aggregation: mean
+    higher_is_better: true
+generation_kwargs:
+  until:
+    - "[DONE]"
+  do_sample: false
+  max_tokens: 4096
+num_fewshot: 3
+fewshot_config:
+  sampler: first_n
+  samples: !function mbpp_utils_shim.list_fewshot_samples
+metadata:
+  version: 1.0
