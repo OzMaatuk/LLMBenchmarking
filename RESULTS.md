@@ -12,4 +12,5 @@
 | Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf | 0.604 ± 0.038 | 0.756 ± 0.019 | 20 t/s | 16.5GB | 5.3GB | 99.2 |
 | Qwopus3.6-35B-A3B-v1-MTP-Q4_K_S.gguf | 0.567 ± 0.039 | 0.710 ± 0.020 | 27 t/s | 28GB | 5.3GB | 65.6 |
 | Qwopus3.6-35B-A3B-Coder-MTP | 0.549 ± 0.039 | 0.688 ± 0.021 | — | 18GB | 5.3GB | 238 |
-| qwen4-35b-a3b-iq4_xs (llama.cpp) | - | - | 14 t/s | 18GB | 5.5GB | - |
+| qwen4-35b-a3b-iq4_xs (llama.cpp) | - | - | 14 t/s | 18GB | 5.5GB | -
+| nemotron-3.5-lightning | 0.2195 | 0.668 | — | 18GB | 5.5GB | 30 |
