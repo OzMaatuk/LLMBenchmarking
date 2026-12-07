@@ -131,6 +131,58 @@ docker run --rm \
 ```
 
 ---
+
+## Chat-Completions Servers (PolyStrata / Qwen4)
+
+Some servers (e.g. **Qwen4-35B-A3B-IQ4_XS** on the **PolyStrata** engine) only
+expose the OpenAI-compatible **chat completions** endpoint
+(`/v1/chat/completions`) and apply a chat template. The built-in `humaneval` /
+`mbpp` lm_eval tasks are completion-style (`generate_until`) and **collapse
+against such servers** (~0.22 HumanEval observed). Use the chat task variants
+in `custom_tasks/` instead:
+
+| File | Purpose |
+|------|---------|
+| `custom_tasks/humaneval_chat.yaml` | HumanEval as `humaneval_chat` (chat task, `<|DONE|>` stop token) |
+| `custom_tasks/mbpp_chat.yaml` | MBPP as `mbpp_chat` (chat task, 3-shot, `[DONE]` stop token) |
+| `custom_tasks/*_utils_shim.py` | Re-export lm_eval metric/filter functions used by the YAMLs |
+
+Run the full benchmark with the wrapper script (IP/port/model overridable):
+
+```bash
+LLM_MACHINE_IP=10.8.0.3 LLM_PORT=8080 STRATA_MODEL=strata ./run_full_chat.sh
+```
+
+Equivalent to (per task, e.g. HumanEval):
+
+```bash
+docker run --rm \
+  -v /home/pc3/LLMBenchmarking/results:/results \
+  -v /home/pc3/LLMBenchmarking/custom_tasks:/custom_tasks \
+  nvcr.io/nvidia/eval-factory/lm-evaluation-harness:latest \
+  /opt/venv/bin/lm_eval \
+    --model local-chat-completions \
+    --model_args "model=strata,base_url=http://10.8.0.3:8080/v1/chat/completions,tokenizer_backend=None,max_retries=3" \
+    --include_path /custom_tasks \
+    --tasks humaneval_chat \
+    --batch_size 1 \
+    --output_path /results/humaneval_results.json \
+    --log_samples \
+    --apply_chat_template \
+    --confirm_run_unsafe_code
+```
+
+Key differences vs. the completion flow:
+- `--model local-chat-completions` (not `local-completions`)
+- `base_url` points at `/v1/chat/completions`
+- `--include_path /custom_tasks` loads the `*_chat` task definitions
+- `--apply_chat_template` wraps prompts in the model's chat template
+
+> **Note:** `model=strata` is just the alias the server reports in
+> `/v1/models`. The alias is what lands in the results JSON, so prefer running
+> servers with an explicit model name to keep results traceable.
+
+---
 ## Key Flags
 
 | Flag | Purpose |
@@ -143,6 +195,9 @@ docker run --rm \
 | `--log_samples` | Saves per-sample outputs alongside the summary. |
 | `--confirm_run_unsafe_code` | Required to run HumanEval (code execution tasks). |
 | `--limit N` | Limit to N problems (for smoke tests). |
+| `--model local-chat-completions` | Use the chat completions endpoint (PolyStrata/Qwen4). |
+| `--apply_chat_template` | Wrap prompts in the model's chat template (required for chat servers). |
+| `--include_path /custom_tasks` | Load the custom `*_chat` task definitions. |
 
 ---
 ## Step 6 — Check the Results
@@ -177,3 +232,5 @@ cat /home/pc3/LLMBenchmarking/results/*.json | python3 -m json.tool
 | `404 Not Found` | Ensure `base_url` points to `/v1/completions`, not `/v1`. |
 | `unsafe code` error | Add `--confirm_run_unsafe_code` for HumanEval tasks. |
 | Tokenizer errors | Add `tokenizer_backend=None` to `--model_args`. |
+| Collapsed scores (~0.22 HumanEval) on a chat server | Stock `humaneval`/`mbpp` tasks don't fit chat-template servers — use the `*_chat` tasks from `custom_tasks/` with `--apply_chat_template` (see `run_full_chat.sh`). |
+| Results show `model-unrecorded` | Run used an alias/empty model name in `model_args`; set it explicitly for traceability. |

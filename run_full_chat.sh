@@ -1,8 +1,17 @@
 #!/bin/bash
-# Full benchmark: qwen4-35b-a3b-iq4_xs on strata (chat completions)
+# Full coding benchmark (HumanEval + MBPP) against a chat-completions server
+# (e.g. Qwen4 / llama.cpp PolyStrata), using the *_chat tasks in custom_tasks/.
+#
+# Override via environment variables:
+#   LLM_MACHINE_IP (default 10.8.0.3), LLM_PORT (default 8080),
+#   STRATA_MODEL (model alias the server reports, default "strata")
+set -euo pipefail
 set -x
+
 IMG=nvcr.io/nvidia/eval-factory/lm-evaluation-harness:latest
-MA="model=strata,base_url=http://10.8.0.3:8080/v1/chat/completions,tokenizer_backend=None,max_retries=3"
+IP=${LLM_MACHINE_IP:-10.8.0.3}
+PORT=${LLM_PORT:-8080}
+MA="model=${STRATA_MODEL:-strata},base_url=http://${IP}:${PORT}/v1/chat/completions,tokenizer_backend=None,max_retries=3"
 
 docker run --rm \
   -v /home/pc3/LLMBenchmarking/results:/results \

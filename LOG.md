@@ -690,32 +690,87 @@ TURBO_AUTO_ASYMMETRIC=0 \
 
 ---
 
+# 14. Qwen4-35B-A3B-IQ4_XS — PolyStrata
+
+**Engine:** llama.cpp PolyStrata fork (server reports the model under the
+alias `strata` at `/v1/models`)
+
+## Throughput
+
+| t/s | RAM | VRAM |
+|----:|----:|-----:|
+| **39** | 19 GB | 5.6 GB |
+
+Best throughput observed on this hardware to date (previous best: 28 t/s with
+Qwen3.6-35B-A3B-MTP-UD-Q4_K_M on TurboQuant).
+
+## Coding-Quality Benchmark (lm-evaluation-harness, Docker)
+
+The PolyStrata server exposes an OpenAI-compatible **chat completions**
+endpoint (`/v1/chat/completions`) with a chat template. The stock `humaneval`
+/ `mbpp` lm_eval tasks are completion-style (`generate_until`) and collapse
+against such servers (~0.22 HumanEval on early runs). Benchmarking requires
+the chat task variants in `custom_tasks/` (`humaneval_chat`, `mbpp_chat`) with
+`--model local-chat-completions --apply_chat_template --include_path
+/custom_tasks`; the wrapper is `run_full_chat.sh`.
+
+| Benchmark | Score |
+|-----------|------:|
+| HumanEval pass@1 | **0.866 ± 0.027** |
+| MBPP pass@1 | **0.912 ± 0.013** |
+
+By far the best coding scores seen so far (previous bests: 0.622 HumanEval /
+0.756 MBPP). Full run: ~273 min at ~39 t/s on the GTX 1660 Ti.
+
+## Lessons Learned (2026-12-06/07)
+
+- **Model alias trap:** `model=strata` in lm_eval `model_args` is just the
+  server alias; several runs ended up as `*_model-unrecorded` in the results
+  tree. Always set an explicit, descriptive model name.
+- **Chat vs. completions:** stock HumanEval/MBPP tasks are completion-style;
+  against chat-template servers they silently produce collapsed scores
+  (~0.22 HE) instead of failing loudly. Always use `*_chat` tasks +
+  `--apply_chat_template` for chat servers.
+- **Results reorganization (2026-12-07):** the results tree was reorganized
+  into per-run folders `<model>_<YYYY-MM-DD_HH-MM-SS>` (UTC, from lm_eval
+  metadata) with `results.json` + `samples.jsonl` each; md5-verified duplicate
+  copies were quarantined, nothing deleted (see
+  `.results_quarantine_20261207/README.md`).
+
+---
+
 # Summary Comparison
 
 ## Best Observed Performance
 
 | Rank | Model | Engine | Speculative Method | t/s | RAM | VRAM |
 |-----:|-------|--------|-------------------|----:|----:|-----:|
-| 🥇 | Qwen3.6-35B-A3B-MTP-UD-Q4_K_M | TurboQuant | MTP | **28** | 21 GB | 5.2 GB |
-| 🥈 | Qwen3.6-35B-A3B-MTP-UD-Q4_K_XL | TurboQuant | MTP | **28** | 19 GB | 5.5 GB |
-| 🥉 | Qwen3.6-35B-A3B-APEX-MTP-I-Compact | TurboQuant | MTP | **27** | 17 GB | 5 GB |
-| 4 | Qwen3.6-35B-A3B-MTP-IMAT-IQ4_XS-Q8nextn | TurboQuant | MTP | **27** | 19 GB | 4.6 GB |
-| 5 | LordX64 Distill MTP IQ4_XS | TurboQuant | MTP | **26** | 18 GB | 5.3 GB |
-| 6 | Qwopus3.6-35B-A3B-Coder-MTP | TurboQuant | MTP | **26** | 18 GB | 5.3 GB |
-| 7 | Qwen3.6-35B-A3B-UD-Q4_K_XL | TurboQuant | Draft MTP | **25** | 2 GB | 4.8 GB |
-| 8 | Qwen3.6-35B-A3B-APEX-MTP-I-Compact | TurboQuant | MTP | **25-27** | 16-17 GB | 5 GB |
-| 9 | Qwen3.6-35B-A3B-UD-Q4_K_XL | llama.cpp | Draft MTP | **23** | 1.2 GB | 5 GB |
-| 10 | Qwen3-Coder-30B-A3B-Instruct | llama.cpp | None | **20** | 16.5 GB | 5.3 GB |
-| 11 | Claude-4.7 Opus Distilled | TurboQuant | None | **20** | 19 GB | 4.6 GB |
-| 12 | Qwen3.6-35B-A3B-MTP-UD-IQ4_NL | TurboQuant | MTP | **18** | 18 GB | 5.2 GB |
-| 13 | LordX64 Distill + DFlash | BeeLlama | DFlash | **16** | 28 GB | 4.4 GB |
-| 14 | Gemma-4-26B-A4B-it | TurboQuant | None | **13** | 15.7 GB | 4 GB |
-| 15 | Qwen3.6-35B-A3B + DFlash | BeeLlama | DFlash | **10** | 17 GB | 5 GB |
-| 16 | Qwen3.6-27B-UD-Q4_K_XL | TurboQuant | MTP | **0.4** | 21 GB | 4.8 GB |
+| 🥇 | Qwen4-35B-A3B-IQ4_XS | PolyStrata | — | **39** | 19 GB | 5.6 GB |
+| 🥈 | Qwen3.6-35B-A3B-MTP-UD-Q4_K_M | TurboQuant | MTP | **28** | 21 GB | 5.2 GB |
+| 🥉 | Qwen3.6-35B-A3B-MTP-UD-Q4_K_XL | TurboQuant | MTP | **28** | 19 GB | 5.5 GB |
+| 4 | Qwen3.6-35B-A3B-APEX-MTP-I-Compact | TurboQuant | MTP | **27** | 17 GB | 5 GB |
+| 5 | Qwen3.6-35B-A3B-MTP-IMAT-IQ4_XS-Q8nextn | TurboQuant | MTP | **27** | 19 GB | 4.6 GB |
+| 6 | LordX64 Distill MTP IQ4_XS | TurboQuant | MTP | **26** | 18 GB | 5.3 GB |
+| 7 | Qwopus3.6-35B-A3B-Coder-MTP | TurboQuant | MTP | **26** | 18 GB | 5.3 GB |
+| 8 | Qwen3.6-35B-A3B-UD-Q4_K_XL | TurboQuant | Draft MTP | **25** | 2 GB | 4.8 GB |
+| 9 | Qwen3.6-35B-A3B-APEX-MTP-I-Compact | TurboQuant | MTP | **25-27** | 16-17 GB | 5 GB |
+| 10 | Qwen3.6-35B-A3B-UD-Q4_K_XL | llama.cpp | Draft MTP | **23** | 1.2 GB | 5 GB |
+| 11 | Qwen3-Coder-30B-A3B-Instruct | llama.cpp | None | **20** | 16.5 GB | 5.3 GB |
+| 12 | Claude-4.7 Opus Distilled | TurboQuant | None | **20** | 19 GB | 4.6 GB |
+| 13 | Qwen3.6-35B-A3B-MTP-UD-IQ4_NL | TurboQuant | MTP | **18** | 18 GB | 5.2 GB |
+| 14 | LordX64 Distill + DFlash | BeeLlama | DFlash | **16** | 28 GB | 4.4 GB |
+| 15 | Gemma-4-26B-A4B-it | TurboQuant | None | **13** | 15.7 GB | 4 GB |
+| 16 | Qwen3.6-35B-A3B + DFlash | BeeLlama | DFlash | **10** | 17 GB | 5 GB |
+| 17 | Qwen3.6-27B-UD-Q4_K_XL | TurboQuant | MTP | **0.4** | 21 GB | 4.8 GB |
 
 ---
 
 # Final Observations
+
+> **Update 2026-12-07:** Qwen4-35B-A3B-IQ4_XS on **PolyStrata** is now the
+> overall leader — **39 t/s** and dramatically better coding scores
+> (HumanEval 0.866, MBPP 0.912) than any prior model (see section 14).
+> Benchmark it with `run_full_chat.sh` (chat task variants, see README).
 
 ## Best Configuration Found
 
